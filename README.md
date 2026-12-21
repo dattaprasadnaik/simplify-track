@@ -14,7 +14,7 @@ npm run demo
 
 That **one command** installs the locked dependencies if needed, clones the original [mock API](https://github.com/simplify-money/track-api-mock) at a pinned revision, starts it on port 4010, and starts Expo. It does not disable the mock's delays or deliberate errors. Stop both with Ctrl+C.
 
-**Recommended on a real phone:** install the standalone preview APK (link to be added after packaging). The APK does not need Expo Go or Metro: run `npm run mock` on your computer, open the app's **Connection settings**, and enter `http://YOUR_COMPUTER_LAN_IP:4010`. Phone and computer must share Wi-Fi; permit port 4010 through your computer's firewall. Do not use `localhost` on a phone. For an Android emulator the built-in default is `http://10.0.2.2:4010`.
+**Recommended on a real phone:** install the [standalone Android preview APK](https://github.com/dattaprasadnaik/simplify-track/releases/tag/v1.0.0-preview.1). The APK does not need Expo Go or Metro: run `npm run mock` on your computer, open the app's **Connection settings**, and enter `http://YOUR_COMPUTER_LAN_IP:4010`. Phone and computer must share Wi-Fi; permit port 4010 through your computer's firewall. Do not use `localhost` on a phone. For an Android emulator the built-in default is `http://10.0.2.2:4010`.
 
 For source development, use an **SDK 54-compatible Expo Go** from [Expo's Android downloads](https://expo.dev/go?sdkVersion=54&platform=android&device=true), or `npm run android:native` with an Android SDK installed. The current Play Store Expo Go may target a newer SDK. Scan the Expo QR code; set the mock URL in Connection settings. The Metro server and mock API are separate ports; an Expo tunnel does not tunnel port 4010.
 
@@ -82,9 +82,24 @@ This is **foreground incremental sync**, also triggered on app foreground/reconn
 
 ## Tests and verification
 
-`npm run check` runs strict TypeScript and 21 behavior tests, including an integration test against the **unmodified chaotic mock**. The integration test starts its own server on a free port and recovers the supplied 500, 429 and 503 responses; it checks unique count, every month's spend/income and idempotent second sync. A normal run takes about a minute, largely server latency.
+`npm run check` runs strict TypeScript and 22 behavior tests, including an integration test against the **unmodified chaotic mock**. The integration test starts its own server on a free port and recovers the supplied 500, 429 and 503 responses; it checks unique count, every month's spend/income and idempotent second sync. A normal run takes about a minute, largely server latency. `npm run format:check` checks source formatting. GitHub Actions runs the checks and builds an APK artifact.
 
 Synthetic cases vary IDs/values and cover mixed schemas, huge exact money, Unicode search in old months, detail lookup, timezones, ownership versus external transfers, pending/FX handling, out-of-order updates, deletions, overlapping pages, rollback on a malformed page, reopened SQLite checkpoints, expired-token rebuild failure, concurrent triggers, reader isolation, server separation and bounded HTTP retries. The Node adapter uses **real SQLite with separate read/write connections**, not an in-memory Map pretending to be SQLite. Native UI checks are listed separately below; passing a Node test is not a claim of phone UI coverage.
+
+### Native Android verification
+
+Tested the bundled preview APK on an Android 35 x86_64 Google APIs emulator with KVM, the original mock's chaos enabled, and **no Metro**. Results across the recorded runs:
+
+| Check                                    | Result and scope                                                                                                                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fresh full + delta sync                  | Passed: provisional rows remained usable; recovered 500/429/503; 4,686 final rows and all 13 monthly spend/income headers matched the checkpoint.                                                     |
+| Search, month filters and source details | Passed: mixed-case Notion across older months, empty filtered results, month-preserving clear, FX/raw source, own-transfer exclusion and an open detail updating from pending to posted.              |
+| Mock outage and manual Retry             | Passed: existing list remained visible; retry cleared the error after the server returned.                                                                                                            |
+| Offline cold launch, search and detail   | Passed on the final APK: Airplane Mode, Wi-Fi off, no Android default network, force-stop/relaunch; all cached rows restored and Notion search/detail worked before startup sync failed.              |
+| Reconnect and pull-to-refresh            | Passed on the final APK: automatic delta sync on reconnect and a separate downward refresh gesture.                                                                                                   |
+| Connection settings                      | Passed on the final APK: rejected a URL with a path; saved port 4011 survived relaunch; its initially empty cache resumed a partial sync; switching back to 4010 restored the original cache offline. |
+
+Native testing caught a slow offline-startup search that the Node tests did not. Removing deferred query scheduling alone did not fix it. Search now indexes merchant/month keys and exact totals once per snapshot, and date formatting reuses ICU formatter instances instead of constructing them per visible row. In the final targeted regression, the first captured frame already showed all three `notion` matches with startup sync still active, approximately 240 ms after the input command returned. This is an observed frame timestamp, **not** an exact latency or physical-device performance benchmark. Earlier full-sync/totals/source-detail/outage checks were not repeated on the final search-only fix; focused offline and settings checks were.
 
 ## PR review — supplied PR #412
 
@@ -140,7 +155,7 @@ The reader-isolation regression test deliberately reads through the main connect
 
 - **User-owned deliverables, outside this repo:** Task 0 referrals/feedback/screenshots, Task 1 teardown, updated CV, and the required maximum-five-minute phone walkthrough. The candidate reports completing the real-app teardown separately; no findings were supplied to change this implementation. No real-bank screenshots or friend feedback are fabricated here.
 - The assignment requests teardown before coding. Implementation began before the separately completed teardown was available, with explicit direction to proceed using the mock/spec.
-- Native emulator UI verification and APK download link are pending packaging; this section will be updated with actual results.
+- The [development-signed APK](https://github.com/dattaprasadnaik/simplify-track/releases/tag/v1.0.0-preview.1) and emulator checks above are complete; the candidate's physical-phone walkthrough is still required.
 - No physical-device performance/FPS benchmark or before/after claim. A virtualized list is an implementation choice, not measured smoothness evidence.
 - Accessibility labels, touch targets, scalable text and detail focus are present, but a TalkBack-only audit is not yet claimed.
 - No iOS native build/verification, background OS task, cross-process multi-writer support, cache encryption, or production authentication. This is a local mock assignment, not a production banking client.
