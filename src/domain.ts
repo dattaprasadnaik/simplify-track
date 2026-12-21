@@ -124,21 +124,29 @@ export function indiaDay(epoch: number): string {
 export function indiaMonth(epoch: number): string {
   return indiaDay(epoch).slice(0, 7);
 }
+// Reuse ICU formatters: constructing them per row makes native keystrokes expensive.
+const monthFormatter = new Intl.DateTimeFormat("en-IN", {
+  month: "long",
+  year: "numeric",
+  timeZone: "Asia/Kolkata",
+});
+const dateOptions = {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Kolkata",
+} as const;
+const dayFormatter = new Intl.DateTimeFormat("en-IN", dateOptions);
+const timeFormatter = new Intl.DateTimeFormat("en-IN", {
+  ...dateOptions,
+  hour: "2-digit",
+  minute: "2-digit",
+});
 export function monthLabel(month: string): string {
-  return new Date(month + "-15T12:00:00Z").toLocaleDateString("en-IN", {
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Kolkata",
-  });
+  return monthFormatter.format(new Date(month + "-15T12:00:00Z"));
 }
 export function dateLabel(epoch: number, time = false): string {
-  return new Date(epoch).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    ...(time ? ({ hour: "2-digit", minute: "2-digit" } as const) : {}),
-    timeZone: "Asia/Kolkata",
-  });
+  return (time ? timeFormatter : dayFormatter).format(epoch);
 }
 
 // Group digits as 12,34,567 and retain every paise, including values above 2^53.
@@ -203,5 +211,5 @@ export function monthlyTotals(transactions: Transaction[]): Month[] {
     }));
 }
 export function searchKey(value: string): string {
-  return value.normalize("NFKC").toLocaleLowerCase("en-IN").trim();
+  return value.normalize("NFKC").toLowerCase().trim();
 }

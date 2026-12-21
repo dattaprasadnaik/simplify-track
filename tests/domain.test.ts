@@ -9,7 +9,12 @@ import {
   newer,
   normalize,
 } from "../src/domain";
-import { cleanOrigin, detailFor, sectionsFor } from "../src/selectors";
+import {
+  cleanOrigin,
+  detailFor,
+  indexHistory,
+  sectionsFor,
+} from "../src/selectors";
 export const accounts = [
   { id: "a", last4: "1234", bank: "Bank A", type: "SAVINGS" },
   { id: "b", last4: "5678", bank: "Bank B", type: "CARD" },
@@ -134,13 +139,36 @@ test("merchant search reaches older months, normalizes Unicode and details are b
     custom: "keep me",
   });
   const rows = [tx(), old];
-  assert.equal(sectionsFor(rows, "  KIRANA ", "all")[0].data[0].id, "oct-old");
-  assert.equal(sectionsFor(rows, "राम", "2026-10").length, 0);
+  const history = indexHistory(rows);
+  assert.equal(
+    sectionsFor(history, "  KIRANA ", "all")[0].data[0].id,
+    "oct-old",
+  );
+  assert.equal(sectionsFor(history, "राम", "2026-10").length, 0);
   assert.equal(detailFor(rows, "oct-old")?.raw.custom, "keep me");
   assert.equal(
-    sectionsFor(rows, "Ｃａｆｅ", "all")[0].data[0].merchant,
+    sectionsFor(history, "Ｃａｆｅ", "all")[0].data[0].merchant,
     "Cafe",
   );
+});
+test("search keeps full-month totals and a new snapshot refreshes the search index", () => {
+  const first = tx({ id: "one", merchant: "Ｃａｆｅ", amount_minor: 101 });
+  const other = tx({ id: "two", merchant: "Kirana", amount_minor: 202 });
+  const before = sectionsFor(indexHistory([first, other]), "cAfE", "all")[0];
+  assert.equal(before.data.length, 1);
+  assert.equal(before.totals.spend, "303");
+  const updated = tx({
+    id: "one",
+    merchant: "Updated Cafe",
+    amount_minor: 404,
+  });
+  const after = sectionsFor(
+    indexHistory([updated, other]),
+    "updated",
+    "all",
+  )[0];
+  assert.equal(after.data[0].amountMinor, "404");
+  assert.equal(after.totals.spend, "606");
 });
 test("real-phone LAN endpoint is configurable and rejects credentials or invalid schemes", () => {
   assert.equal(

@@ -1,19 +1,37 @@
 import { Transaction, indiaMonth, monthlyTotals, searchKey } from "./domain";
-export function sectionsFor(rows: Transaction[], query: string, month: string) {
-  const needle = searchKey(query),
-    totals = new Map(monthlyTotals(rows).map((m) => [m.key, m]));
+export function indexHistory(rows: Transaction[]) {
+  const totals = monthlyTotals(rows);
+  return {
+    totals,
+    totalsByMonth: new Map(totals.map((month) => [month.key, month])),
+    entries: rows.map((row) => ({
+      row,
+      month: indiaMonth(row.occurredAt),
+      merchant: searchKey(row.merchant),
+    })),
+  };
+}
+export function sectionsFor(
+  history: ReturnType<typeof indexHistory>,
+  query: string,
+  month: string,
+) {
+  const needle = searchKey(query);
   const groups = new Map<string, Transaction[]>();
-  for (const row of rows) {
-    const key = indiaMonth(row.occurredAt);
+  for (const { row, month: key, merchant } of history.entries) {
     if (month !== "all" && month !== key) continue;
-    if (needle && !searchKey(row.merchant).includes(needle)) continue;
+    if (needle && !merchant.includes(needle)) continue;
     const group = groups.get(key) ?? [];
     group.push(row);
     groups.set(key, group);
   }
   return [...groups]
     .sort(([a], [b]) => b.localeCompare(a))
-    .map(([key, data]) => ({ key, data, totals: totals.get(key)! }));
+    .map(([key, data]) => ({
+      key,
+      data,
+      totals: history.totalsByMonth.get(key)!,
+    }));
 }
 export function detailFor(rows: Transaction[], id: string | null) {
   return rows.find((t) => t.id === id);

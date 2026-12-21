@@ -1,10 +1,4 @@
-import React, {
-  memo,
-  useCallback,
-  useDeferredValue,
-  useMemo,
-  useState,
-} from "react";
+import React, { memo, useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -23,9 +17,8 @@ import {
   dateLabel,
   money,
   monthLabel,
-  monthlyTotals,
 } from "./src/domain";
-import { detailFor, sectionsFor } from "./src/selectors";
+import { detailFor, indexHistory, sectionsFor } from "./src/selectors";
 import { useTrack } from "./src/useTrack";
 import {
   Button,
@@ -98,15 +91,16 @@ const TransactionRow = memo(function TransactionRow({
 
 function Track() {
   const track = useTrack(),
-    [query, setQuery] = useState(""),
-    deferredQuery = useDeferredValue(query);
+    [query, setQuery] = useState("");
   const [month, setMonth] = useState("all"),
     [selectedId, setSelectedId] = useState<string | null>(null),
     [settings, setSettings] = useState(false);
-  const totals = useMemo(() => monthlyTotals(track.rows), [track.rows]);
+  const history = useMemo(() => indexHistory(track.rows), [track.rows]);
+  const totals = history.totals;
   const sections = useMemo(
-    () => sectionsFor(track.rows, deferredQuery, month),
-    [track.rows, deferredQuery, month],
+    // Search is urgent: a deferred render can remain stale during native sync activity.
+    () => sectionsFor(history, query, month),
+    [history, query, month],
   );
   const selected = detailFor(track.rows, selectedId),
     featured = totals.find((m) => m.key === month) ?? totals[0];
