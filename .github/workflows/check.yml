@@ -1,0 +1,40 @@
+name: Verify Track
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+  android:
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: production
+      GRADLE_OPTS: -Dorg.gradle.workers.max=4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci --include=dev
+      - run: npm run build:android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simplify-track-android
+          path: artifacts/simplify-track.apk
