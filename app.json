@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "simplify-track",
+    "name": "Track · Simplify",
     "slug": "simplify-track",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -16,6 +16,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.dattaprasad.simplifytrack",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -28,7 +29,7 @@
     },
     "plugins": [
       "expo-sqlite",
-      "expo-build-properties"
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
     ]
   }
 }
