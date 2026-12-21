@@ -259,6 +259,17 @@ test("an authoritative rebuild drops absent records but does not resurrect tombs
     ["fresh"],
   );
 });
+test("API origins ending in a slash produce canonical startup request paths", async () => {
+  const requests: string[] = [];
+  const client = new HttpApi(" http://127.0.0.1:4010/ ", (async (url) => {
+    requests.push(String(url));
+    return new Response(JSON.stringify({ items: [] }));
+  }) as typeof fetch);
+  await client.accounts();
+  assert.equal(client.origin, "http://127.0.0.1:4010");
+  assert.deepEqual(requests, ["http://127.0.0.1:4010/v1/accounts"]);
+  assert.throws(() => new HttpApi("http://127.0.0.1:4010/history"));
+});
 test("HTTP retries 500/429/503 and honours Retry-After before resuming", async () => {
   const statuses = [500, 429, 503, 200],
     delays: number[] = [];

@@ -61,6 +61,7 @@ export function useTrack() {
   }, [hydrate]);
   const activate = useCallback(
     async (address: string) => {
+      address = cleanOrigin(address);
       const db = await database,
         repo = new Repository(db, address);
       await repo.initialize();

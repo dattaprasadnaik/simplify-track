@@ -1,5 +1,6 @@
 import { Account, Raw } from "./domain";
 import { Repository } from "./storage";
+import { cleanOrigin } from "./selectors";
 
 export class HttpError extends Error {
   constructor(
@@ -26,12 +27,15 @@ export function retryAfterMs(value: string | null, now = Date.now()): number {
   return Number.isFinite(at) ? Math.max(0, at - now) : 0;
 }
 export class HttpApi implements Api {
+  readonly origin: string;
   constructor(
-    readonly origin: string,
+    origin: string,
     readonly fetcher: typeof fetch = fetch,
     readonly delay: (ms: number) => Promise<void> = (ms) =>
       new Promise((resolve) => setTimeout(resolve, ms)),
-  ) {}
+  ) {
+    this.origin = cleanOrigin(origin);
+  }
   async get(path: string): Promise<any> {
     for (let attempt = 0; ; attempt++) {
       const controller = new AbortController();
